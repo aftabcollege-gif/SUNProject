@@ -1,13 +1,38 @@
+import { mkdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
+import { PGlite } from "@electric-sql/pglite";
 import { Pool } from "pg";
 import * as schema from "./schema";
+
+const PGLITE_DIR = resolve(process.cwd(), ".pglite-data/sun");
 
 export type AppDB = NodePgDatabase<typeof schema>;
 
 const globalForDb = globalThis as typeof globalThis & {
   __sunDbPool?: Pool;
+  __sunPglite?: PGlite;
   __sunDb?: AppDB;
 };
+
+/** True when no external Postgres is configured (embedded local fallback). */
+export function isPgliteFallback(): boolean {
+  return !process.env.DATABASE_URL;
+}
+
+/**
+ * Single shared PGlite instance for the current process. The CLI migration
+ * runner uses this too, so migrations + seed + app code never open two
+ * conflicting connections to the same data directory.
+ */
+export function getPgliteInstance(): PGlite {
+  if (!globalForDb.__sunPglite) {
+    mkdirSync(dirname(PGLITE_DIR), { recursive: true });
+    globalForDb.__sunPglite = new PGlite(PGLITE_DIR);
+  }
+  return globalForDb.__sunPglite;
+}
 
 /**
  * Lazily create the Drizzle client.
@@ -15,12 +40,15 @@ const globalForDb = globalThis as typeof globalThis & {
  * We deliberately avoid connecting (and avoid throwing) at module-import time
  * so that `next build`, CI pipelines, and server-side page-data collection do
  * not require DATABASE_URL. The first real query triggers the connection and,
- * if the variable is missing, surfaces a clear runtime error.
+ * if the variable is missing, falls back to an embedded local PGlite database
+ * (`.pglite-data/`) so the app is fully runnable in a sandbox with zero
+ * external services. Production deployments keep using DATABASE_URL (Neon,
+ * Render, Supabase, …) exactly as before.
  */
 function createClient(): AppDB {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
-    throw new Error("DATABASE_URL is required");
+    return drizzlePglite(getPgliteInstance(), { schema }) as unknown as AppDB;
   }
   if (!globalForDb.__sunDbPool) {
     globalForDb.__sunDbPool = new Pool({ connectionString: databaseUrl });

@@ -1,6 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  brands,
   categories,
   inventoryMovements,
   productVariants,
@@ -27,6 +28,59 @@ export class CatalogRepository {
       return db.select().from(categories).where(isNull(categories.tenantId));
     }
     return db.select().from(categories).where(eq(categories.tenantId, tenantId));
+  }
+
+  async updateCategory(
+    categoryId: string,
+    tenantId: string | null,
+    patch: { name?: string; slug?: string; parentId?: string | null; isActive?: boolean }
+  ) {
+    const rows = await db
+      .update(categories)
+      .set(patch)
+      .where(and(eq(categories.id, categoryId), tenantId ? eq(categories.tenantId, tenantId) : isNull(categories.tenantId)))
+      .returning();
+    return rows[0] ?? null;
+  }
+
+  async deleteCategory(categoryId: string, tenantId: string | null) {
+    const rows = await db
+      .delete(categories)
+      .where(and(eq(categories.id, categoryId), tenantId ? eq(categories.tenantId, tenantId) : isNull(categories.tenantId)))
+      .returning();
+    return rows[0] ?? null;
+  }
+
+  async createBrand(input: { tenantId?: string | null; name: string; slug: string }) {
+    const rows = await db
+      .insert(brands)
+      .values({ tenantId: input.tenantId ?? null, name: input.name, slug: input.slug })
+      .returning();
+    return rows[0];
+  }
+
+  async listBrands(tenantId?: string | null) {
+    if (!tenantId) {
+      return db.select().from(brands).where(isNull(brands.tenantId));
+    }
+    return db.select().from(brands).where(eq(brands.tenantId, tenantId));
+  }
+
+  async updateBrand(brandId: string, tenantId: string | null, patch: { name?: string; slug?: string }) {
+    const rows = await db
+      .update(brands)
+      .set(patch)
+      .where(and(eq(brands.id, brandId), tenantId ? eq(brands.tenantId, tenantId) : isNull(brands.tenantId)))
+      .returning();
+    return rows[0] ?? null;
+  }
+
+  async deleteBrand(brandId: string, tenantId: string | null) {
+    const rows = await db
+      .delete(brands)
+      .where(and(eq(brands.id, brandId), tenantId ? eq(brands.tenantId, tenantId) : isNull(brands.tenantId)))
+      .returning();
+    return rows[0] ?? null;
   }
 
   async createProduct(input: {
@@ -116,9 +170,12 @@ export class CatalogRepository {
       .select({
         product: products,
         storeName: stores.name,
+        variantId: productVariants.id,
+        stockQty: productVariants.stockQty,
       })
       .from(products)
       .innerJoin(stores, eq(stores.id, products.storeId))
+      .innerJoin(productVariants, and(eq(productVariants.productId, products.id), eq(productVariants.isDefault, true)))
       .where(and(eq(products.tenantId, tenantId), isNull(products.deletedAt)));
   }
 
@@ -148,9 +205,15 @@ export class CatalogRepository {
 
   async listProductsByStore(storeId: string, tenantId: string) {
     return db
-      .select()
+      .select({
+        product: products,
+        store: stores,
+        variantId: productVariants.id,
+        stockQty: productVariants.stockQty,
+      })
       .from(products)
       .innerJoin(stores, eq(stores.id, products.storeId))
+      .innerJoin(productVariants, and(eq(productVariants.productId, products.id), eq(productVariants.isDefault, true)))
       .where(and(eq(products.storeId, storeId), eq(products.tenantId, tenantId), isNull(products.deletedAt)));
   }
 

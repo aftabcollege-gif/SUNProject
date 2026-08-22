@@ -24,6 +24,8 @@ type FlatProduct = {
   commissionValue: string;
   storeName: string;
   storeId: string;
+  variantId: string;
+  stockQty: number;
 };
 
 function statusLabel(s: string) {
@@ -49,6 +51,8 @@ export function ProductManager({
   const [items, setItems] = useState<FlatProduct[]>([]);
   const [stores, setStores] = useState<StoreListRow[]>([]);
   const [activeStoreId, setActiveStoreId] = useState<string>("");
+  const [stockEdits, setStockEdits] = useState<Record<string, string>>({});
+  const [savingStock, setSavingStock] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ open: boolean; mode: "create" | "edit"; product: ProductRow | null }>({
     open: false,
     mode: "create",
@@ -112,6 +116,42 @@ export function ProductManager({
       setItems((prev) => prev.filter((p) => p.id !== id));
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "حذف ناموفق بود.");
+    }
+  };
+
+  const saveStock = async (item: FlatProduct) => {
+    if (!token) return;
+    const raw = stockEdits[item.id];
+    if (raw === undefined) return;
+    const target = Number(raw);
+    if (!Number.isFinite(target) || target < 0) {
+      setError("موجودی باید عدد صحیح نامنفی باشد.");
+      return;
+    }
+    const delta = target - item.stockQty;
+    if (delta === 0) return;
+    setSavingStock(item.id);
+    setError(null);
+    try {
+      await catalogService.adjustInventory(
+        {
+          variantId: item.variantId,
+          movementType: delta > 0 ? "in" : "out",
+          quantity: Math.abs(delta),
+          reason: "به‌روزرسانی موجودی از پنل مدیریت محصول",
+        },
+        token
+      );
+      setItems((prev) => prev.map((p) => (p.id === item.id ? { ...p, stockQty: target } : p)));
+      setStockEdits((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "به‌روزرسانی موجودی ناموفق بود.");
+    } finally {
+      setSavingStock(null);
     }
   };
 
@@ -189,6 +229,7 @@ export function ProductManager({
               <th className="p-3">محصول</th>
               {scope === "tenant" ? <th className="p-3">فروشگاه</th> : null}
               <th className="p-3">قیمت</th>
+              <th className="p-3">موجودی</th>
               {allowCommission ? <th className="p-3">کمیسیون</th> : null}
               <th className="p-3">وضعیت</th>
               <th className="p-3 text-left">عملیات</th>
@@ -197,13 +238,13 @@ export function ProductManager({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={allowCommission ? 6 : 5} className="p-6 text-center text-muted">
+                <td colSpan={allowCommission ? 7 : 6} className="p-6 text-center text-muted">
                   در حال بارگذاری…
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={allowCommission ? 6 : 5} className="p-6 text-center text-muted">
+                <td colSpan={allowCommission ? 7 : 6} className="p-6 text-center text-muted">
                   محصولی یافت نشد. روی «افزودن محصول» بزنید.
                 </td>
               </tr>
@@ -228,6 +269,28 @@ export function ProductManager({
                   </td>
                   {scope === "tenant" ? <td className="p-3 align-middle">{p.storeName}</td> : null}
                   <td className="p-3 align-middle" dir="ltr">{formatToman(p.basePrice)}</td>
+                  <td className="p-3 align-middle">
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        className="input-base h-8 w-20 px-2 text-right text-xs"
+                        dir="ltr"
+                        inputMode="numeric"
+                        type="number"
+                        min={0}
+                        value={stockEdits[p.id] ?? String(p.stockQty)}
+                        onChange={(e) => setStockEdits((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                      />
+                      {stockEdits[p.id] !== undefined && Number(stockEdits[p.id]) !== p.stockQty ? (
+                        <button
+                          className="btn-secondary px-2 py-1 text-xs"
+                          disabled={savingStock === p.id}
+                          onClick={() => saveStock(p)}
+                        >
+                          {savingStock === p.id ? "…" : "ذخیره"}
+                        </button>
+                      ) : null}
+                    </div>
+                  </td>
                   {allowCommission ? <td className="p-3 align-middle">{commissionText(p)}</td> : null}
                   <td className="p-3 align-middle">{statusLabel(p.status)}</td>
                   <td className="p-3 align-middle">
@@ -264,7 +327,9 @@ export function ProductManager({
   );
 }
 
-function flattenStore(rows: { product: ProductRow; store: { name: string } }[]): FlatProduct[] {
+function flattenStore(
+  rows: { product: ProductRow; store: { name: string }; variantId: string; stockQty: number }[]
+): FlatProduct[] {
   return rows.map((r) => ({
     id: r.product.id,
     title: r.product.title,
@@ -277,10 +342,12 @@ function flattenStore(rows: { product: ProductRow; store: { name: string } }[]):
     commissionValue: r.product.commissionValue,
     storeName: r.store.name,
     storeId: r.product.storeId,
+    variantId: r.variantId,
+    stockQty: r.stockQty,
   }));
 }
 
-function flattenTenant(rows: { product: ProductRow; storeName: string }[]): FlatProduct[] {
+function flattenTenant(rows: { product: ProductRow; storeName: string; variantId: string; stockQty: number }[]): FlatProduct[] {
   return rows.map((r) => ({
     id: r.product.id,
     title: r.product.title,
@@ -293,6 +360,8 @@ function flattenTenant(rows: { product: ProductRow; storeName: string }[]): Flat
     commissionValue: r.product.commissionValue,
     storeName: r.storeName,
     storeId: r.product.storeId,
+    variantId: r.variantId,
+    stockQty: r.stockQty,
   }));
 }
 

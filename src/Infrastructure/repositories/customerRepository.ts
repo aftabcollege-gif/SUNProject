@@ -1,6 +1,6 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { customerActivities, customerAddresses, customers, users } from "@/db/schema";
+import { customerActivities, customerAddresses, customers, orders, stores, users } from "@/db/schema";
 
 export class CustomerRepository {
   async getByUserId(userId: string, tenantId: string) {
@@ -36,6 +36,70 @@ export class CustomerRepository {
       user: user[0] ?? null,
       addresses,
     };
+  }
+
+  /**
+   * Customers of a tenant (admin) or of a vendor's stores (vendorId given),
+   * including name/phone and purchase statistics.
+   */
+  async listCustomersWithStats(tenantId: string, vendorId?: string) {
+    const base = db
+      .select({
+        customer: customers,
+        user: users,
+        orderCount: sql<number>`count(orders.id)::int`,
+        totalAmount: sql<string>`coalesce(sum(orders.total_amount), 0)`,
+        lastOrderAt: sql<string | null>`max(orders.created_at)`,
+      })
+      .from(customers)
+      .innerJoin(users, eq(users.id, customers.userId))
+      .innerJoin(orders, eq(orders.customerId, customers.id))
+      .innerJoin(stores, eq(stores.id, orders.storeId))
+      .where(
+        vendorId
+          ? and(eq(customers.tenantId, tenantId), eq(stores.vendorId, vendorId))
+          : eq(customers.tenantId, tenantId)
+      )
+      .groupBy(customers.id, users.id)
+      .orderBy(desc(sql`max(orders.created_at)`));
+
+    return base;
+  }
+
+  async getAddressById(customerId: string, addressId: string) {
+    const rows = await db
+      .select()
+      .from(customerAddresses)
+      .where(and(eq(customerAddresses.id, addressId), eq(customerAddresses.customerId, customerId)))
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
+  async updateAddress(
+    customerId: string,
+    addressId: string,
+    patch: { province?: string; city?: string; line1?: string; postalCode?: string; isDefault?: boolean }
+  ) {
+    if (patch.isDefault) {
+      await db
+        .update(customerAddresses)
+        .set({ isDefault: false })
+        .where(eq(customerAddresses.customerId, customerId));
+    }
+    const rows = await db
+      .update(customerAddresses)
+      .set(patch)
+      .where(and(eq(customerAddresses.id, addressId), eq(customerAddresses.customerId, customerId)))
+      .returning();
+    return rows[0] ?? null;
+  }
+
+  async deleteAddress(customerId: string, addressId: string) {
+    const rows = await db
+      .delete(customerAddresses)
+      .where(and(eq(customerAddresses.id, addressId), eq(customerAddresses.customerId, customerId)))
+      .returning();
+    return rows[0] ?? null;
   }
 
   async addAddress(input: {

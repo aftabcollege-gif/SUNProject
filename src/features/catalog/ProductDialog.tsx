@@ -25,8 +25,9 @@ const buildSchema = (mode: "create" | "edit", allowCommission: boolean) =>
       .number({ error: "قیمت عددی وارد کنید." })
       .positive("قیمت باید مثبت باشد."),
     discountPercent: z.coerce.number().min(0).max(100).optional(),
-    stockQty: mode === "create" ? z.coerce.number().int().min(0, "موجودی عدد صحیح است.") : z.coerce.number().int().min(0).optional(),
+    stockQty: z.coerce.number().int().min(0, "موجودی عدد صحیح است.").optional(),
     status: mode === "edit" ? z.enum(["draft", "published", "archived"]) : z.enum(["draft", "published", "archived"]).optional(),
+    categoryId: z.string().optional(),
     imageUrl: z.string().optional(),
     commissionType: allowCommission ? z.enum(["percent", "fixed"]).optional() : z.literal(undefined).optional(),
     commissionValue: allowCommission ? z.coerce.number().min(0).optional() : z.literal(undefined).optional(),
@@ -39,6 +40,7 @@ type FormValues = {
   discountPercent?: number;
   stockQty?: number;
   status?: "draft" | "published" | "archived";
+  categoryId?: string;
   imageUrl?: string;
   commissionType?: "percent" | "fixed";
   commissionValue?: number;
@@ -65,6 +67,7 @@ export function ProductDialog({
 }) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(buildSchema(mode, allowCommission)),
@@ -79,6 +82,22 @@ export function ProductDialog({
   });
 
   useEffect(() => {
+    if (!open || !token) return;
+    let active = true;
+    catalogService
+      .listCategories(token)
+      .then((rows) => {
+        if (active) setCategories(rows);
+      })
+      .catch(() => {
+        if (active) setCategories([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, token]);
+
+  useEffect(() => {
     if (!open) return;
     setServerError(null);
     if (mode === "edit" && product) {
@@ -88,6 +107,7 @@ export function ProductDialog({
         basePrice: Number(product.basePrice),
         discountPercent: Number(product.discountPercent) || 0,
         status: product.status,
+        categoryId: product.categoryId ?? undefined,
       });
       setImageUrl(product.imageUrl);
     } else {
@@ -116,6 +136,7 @@ export function ProductDialog({
         await catalogService.createProduct(
           {
             storeId,
+            categoryId: values.categoryId || undefined,
             title: values.title.trim(),
             description: values.description.trim(),
             basePrice: values.basePrice,
@@ -144,6 +165,7 @@ export function ProductDialog({
             basePrice: values.basePrice,
             discountPercent: values.discountPercent,
             status: values.status,
+            categoryId: values.categoryId ?? null,
             imageUrl: imageUrl,
             ...(allowCommission
               ? { commissionType: values.commissionType, commissionValue: values.commissionValue }
@@ -179,6 +201,13 @@ export function ProductDialog({
 
             <TextAreaField name="description" label="توضیحات" required rows={3} />
 
+            <SelectField
+              name="categoryId"
+              label="دسته‌بندی"
+              placeholder="— انتخاب دسته‌بندی —"
+              options={categories.map((c) => ({ value: c.id, label: c.name }))}
+            />
+
             <div className="grid gap-4 md:grid-cols-3">
               <TextField
                 name="basePrice"
@@ -196,9 +225,8 @@ export function ProductDialog({
                 dir="ltr"
                 hint="۰ تا ۱۰۰"
               />
-              {mode === "create" ? (
-                <TextField name="stockQty" label="موجودی اولیه" type="number" inputMode="numeric" dir="ltr" />
-              ) : (
+              <TextField name="stockQty" label="موجودی (در ویرایش فقط ادمین/فروشنده از جدول به‌روز می‌شود)" type="number" inputMode="numeric" dir="ltr" />
+              {mode === "edit" ? (
                 <SelectField
                   name="status"
                   label="وضعیت"
@@ -208,7 +236,7 @@ export function ProductDialog({
                     { value: "archived", label: "بایگانی" },
                   ]}
                 />
-              )}
+              ) : null}
             </div>
 
             {allowCommission ? (

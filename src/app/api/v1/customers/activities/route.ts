@@ -1,12 +1,17 @@
 import { customerService } from "@/Application/customerService";
 import { activitySchema } from "@/API/schemas";
+import { AppError } from "@/Shared/errors";
 import { requireAuth, requirePermission } from "@/Shared/auth";
 import { handleError, ok, parseJson } from "@/Shared/http";
 
 export async function GET(req: Request) {
   try {
     const auth = await requireAuth(req);
-    requirePermission(auth.permissions, "crm:manage");
+    const hasManage = auth.permissions.includes("crm:manage");
+    const hasRead = auth.permissions.includes("crm:read") || hasManage;
+    if (!hasRead) {
+      throw new AppError("دسترسی کافی ندارید", 403, "FORBIDDEN_PERMISSION");
+    }
 
     if (!auth.tenantId) {
       return Response.json(
@@ -17,6 +22,9 @@ export async function GET(req: Request) {
 
     const url = new URL(req.url);
     const customerId = url.searchParams.get("customerId") ?? undefined;
+    if (!hasManage && !customerId) {
+      throw new AppError("برای مشتریان فروشنده، customerId لازم است", 422, "INVALID_INPUT");
+    }
 
     const data = await customerService.listActivities(auth.tenantId, customerId);
     return ok(data);

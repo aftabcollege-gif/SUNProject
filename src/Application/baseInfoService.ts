@@ -1,8 +1,10 @@
 import { AppError } from "@/Shared/errors";
 import { writeAuditLog } from "@/Shared/audit";
 import { BaseInfoRepository } from "@/Infrastructure/repositories/baseInfoRepository";
+import { SystemRepository } from "@/Infrastructure/repositories/systemRepository";
 
 const baseInfoRepo = new BaseInfoRepository();
+const systemRepo = new SystemRepository();
 
 export class BaseInfoService {
   /** All base lists + their items, for admin UI and for populating dropdowns. */
@@ -120,6 +122,53 @@ export class BaseInfoService {
       messageFa: `گزینه لیست پایه حذف شد`,
     });
     return { deleted: true };
+  }
+
+  // ── System configuration (platform settings, defaults, feature flags) ──
+  async listConfigs(tenantId: string | null) {
+    return systemRepo.listConfigs(tenantId);
+  }
+
+  async upsertConfig(input: {
+    tenantId: string | null;
+    actorUserId: string;
+    key: string;
+    value: Record<string, unknown>;
+    isSecretRef?: boolean;
+  }) {
+    const config = await systemRepo.upsertConfig({
+      tenantId: input.tenantId,
+      key: input.key,
+      value: input.value,
+      isSecretRef: input.isSecretRef ?? false,
+    });
+
+    await writeAuditLog({
+      tenantId: input.tenantId,
+      actorUserId: input.actorUserId,
+      action: "system.config.upsert",
+      resource: "system_configuration",
+      resourceId: input.key,
+      messageFa: `تنظیم سامانه «${input.key}» ذخیره شد`,
+    });
+
+    return config;
+  }
+
+  async deleteConfig(input: { tenantId: string | null; actorUserId: string; key: string }) {
+    const removed = await systemRepo.deleteConfig(input.tenantId, input.key);
+    if (!removed) {
+      throw new AppError("تنظیم یافت نشد", 404, "SYSTEM_CONFIG_NOT_FOUND");
+    }
+    await writeAuditLog({
+      tenantId: input.tenantId,
+      actorUserId: input.actorUserId,
+      action: "system.config.delete",
+      resource: "system_configuration",
+      resourceId: input.key,
+      messageFa: `تنظیم سامانه «${input.key}» حذف شد`,
+    });
+    return removed;
   }
 }
 

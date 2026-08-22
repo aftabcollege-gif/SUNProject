@@ -127,6 +127,8 @@ function mapRolesToPermissions(allRoles: AuthRole[]) {
       "order:manage",
       "payment:manage",
       "crm:manage",
+      "crm:write",
+      "crm:read",
       "user:manage",
       "audit:read",
     ],
