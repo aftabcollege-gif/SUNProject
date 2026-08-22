@@ -39,6 +39,9 @@ export class CatalogRepository {
     discountPercent?: string;
     minStockLevel?: number;
     reorderPoint?: number;
+    imageUrl?: string | null;
+    commissionType?: "percent" | "fixed";
+    commissionValue?: string;
     attributes?: Record<string, unknown>;
   }) {
     const rows = await db
@@ -53,11 +56,70 @@ export class CatalogRepository {
         discountPercent: input.discountPercent ?? "0",
         minStockLevel: input.minStockLevel ?? 0,
         reorderPoint: input.reorderPoint ?? 0,
+        imageUrl: input.imageUrl ?? null,
+        commissionType: input.commissionType ?? "percent",
+        commissionValue: input.commissionValue ?? "0",
         attributes: input.attributes ?? {},
         status: "published",
       })
       .returning();
     return rows[0];
+  }
+
+  async findProductInTenant(tenantId: string, productId: string) {
+    const rows = await db
+      .select()
+      .from(products)
+      .where(and(eq(products.id, productId), eq(products.tenantId, tenantId), isNull(products.deletedAt)))
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
+  async updateProduct(
+    tenantId: string,
+    productId: string,
+    patch: {
+      title?: string;
+      description?: string;
+      basePrice?: string;
+      discountPercent?: string;
+      status?: "draft" | "published" | "archived";
+      categoryId?: string | null;
+      imageUrl?: string | null;
+      commissionType?: "percent" | "fixed";
+      commissionValue?: string;
+    }
+  ) {
+    const rows = await db
+      .update(products)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(and(eq(products.id, productId), eq(products.tenantId, tenantId)))
+      .returning();
+    return rows[0] ?? null;
+  }
+
+  async softDeleteProduct(tenantId: string, productId: string) {
+    const rows = await db
+      .update(products)
+      .set({ deletedAt: new Date(), status: "archived", updatedAt: new Date() })
+      .where(and(eq(products.id, productId), eq(products.tenantId, tenantId), isNull(products.deletedAt)))
+      .returning();
+    return rows[0] ?? null;
+  }
+
+  async listVariantsByProduct(productId: string) {
+    return db.select().from(productVariants).where(eq(productVariants.productId, productId));
+  }
+
+  async listProductsByTenant(tenantId: string) {
+    return db
+      .select({
+        product: products,
+        storeName: stores.name,
+      })
+      .from(products)
+      .innerJoin(stores, eq(stores.id, products.storeId))
+      .where(and(eq(products.tenantId, tenantId), isNull(products.deletedAt)));
   }
 
   async createVariant(input: {

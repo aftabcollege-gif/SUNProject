@@ -39,6 +39,8 @@ export const productStatusEnum = pgEnum("product_status", [
   "archived",
 ]);
 
+export const commissionTypeEnum = pgEnum("commission_type", ["percent", "fixed"]);
+
 export const orderStatusEnum = pgEnum("order_status", [
   "created",
   "confirmed",
@@ -276,6 +278,42 @@ export const brands = pgTable(
   })
 );
 
+// ---- Admin base-info: manageable dropdowns / combo boxes / menus ----
+export const baseLists = pgTable(
+  "base_lists",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id").references(() => tenants.id, { onDelete: "cascade" }),
+    code: varchar("code", { length: 96 }).notNull(),
+    label: varchar("label", { length: 255 }).notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    codeIdx: index("base_lists_tenant_idx").on(table.tenantId),
+  })
+);
+
+export const baseListItems = pgTable(
+  "base_list_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    baseListId: uuid("base_list_id")
+      .notNull()
+      .references(() => baseLists.id, { onDelete: "cascade" }),
+    value: varchar("value", { length: 255 }).notNull(),
+    label: varchar("label", { length: 255 }).notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    listIdx: index("base_list_items_list_idx").on(table.baseListId),
+  })
+);
+
 export const products = pgTable(
   "products",
   {
@@ -291,6 +329,9 @@ export const products = pgTable(
     discountPercent: numeric("discount_percent", { precision: 5, scale: 2 }).notNull().default("0"),
     minStockLevel: integer("min_stock_level").notNull().default(0),
     reorderPoint: integer("reorder_point").notNull().default(0),
+    imageUrl: text("image_url"),
+    commissionType: commissionTypeEnum("commission_type").notNull().default("percent"),
+    commissionValue: numeric("commission_value", { precision: 14, scale: 2 }).notNull().default("0"),
     attributes: jsonb("attributes").notNull().default({}),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

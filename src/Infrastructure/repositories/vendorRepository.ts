@@ -26,6 +26,24 @@ export class VendorRepository {
     return db.select().from(vendors).where(eq(vendors.tenantId, tenantId));
   }
 
+  /** Stores owned by a given user (vendor owner) within a tenant. */
+  async listStoresByOwnerUser(tenantId: string, userId: string) {
+    return db
+      .select({ store: stores, vendorId: vendors.id, legalName: vendors.legalName })
+      .from(stores)
+      .innerJoin(vendors, eq(vendors.id, stores.vendorId))
+      .where(and(eq(vendors.ownerUserId, userId), eq(vendors.tenantId, tenantId)));
+  }
+
+  /** All stores in a tenant (admin). */
+  async listAllStoresInTenant(tenantId: string) {
+    return db
+      .select({ store: stores, vendorId: vendors.id, legalName: vendors.legalName })
+      .from(stores)
+      .innerJoin(vendors, eq(vendors.id, stores.vendorId))
+      .where(eq(stores.tenantId, tenantId));
+  }
+
   async findVendorById(vendorId: string, tenantId: string) {
     const rows = await db
       .select()

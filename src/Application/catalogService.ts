@@ -24,6 +24,9 @@ export class CatalogService {
     discountPercent?: string;
     minStockLevel?: number;
     reorderPoint?: number;
+    imageUrl?: string | null;
+    commissionType?: "percent" | "fixed";
+    commissionValue?: string;
     attributes?: Record<string, unknown>;
     variants: Array<{
       sku: string;
@@ -38,7 +41,21 @@ export class CatalogService {
       throw new AppError("حداقل یک واریانت برای محصول لازم است", 422, "VARIANT_REQUIRED");
     }
 
-    const product = await catalogRepo.createProduct(input);
+    const product = await catalogRepo.createProduct({
+      tenantId: input.tenantId,
+      storeId: input.storeId,
+      categoryId: input.categoryId,
+      title: input.title,
+      description: input.description,
+      basePrice: input.basePrice,
+      discountPercent: input.discountPercent,
+      minStockLevel: input.minStockLevel,
+      reorderPoint: input.reorderPoint,
+      imageUrl: input.imageUrl,
+      commissionType: input.commissionType,
+      commissionValue: input.commissionValue,
+      attributes: input.attributes,
+    });
 
     const variants = [];
     for (const variant of input.variants) {
@@ -70,6 +87,70 @@ export class CatalogService {
 
   async listProducts(storeId: string, tenantId: string) {
     return catalogRepo.listProductsByStore(storeId, tenantId);
+  }
+
+  async listProductsByTenant(tenantId: string) {
+    return catalogRepo.listProductsByTenant(tenantId);
+  }
+
+  async getProductDetail(tenantId: string, productId: string) {
+    const product = await catalogRepo.findProductInTenant(tenantId, productId);
+    if (!product) {
+      throw new AppError("محصول یافت نشد", 404, "PRODUCT_NOT_FOUND");
+    }
+    const variants = await catalogRepo.listVariantsByProduct(productId);
+    return { product, variants };
+  }
+
+  async updateProduct(input: {
+    tenantId: string;
+    actorUserId: string;
+    productId: string;
+    patch: {
+      title?: string;
+      description?: string;
+      basePrice?: string;
+      discountPercent?: string;
+      status?: "draft" | "published" | "archived";
+      categoryId?: string | null;
+      imageUrl?: string | null;
+      commissionType?: "percent" | "fixed";
+      commissionValue?: string;
+    };
+  }) {
+    const existing = await catalogRepo.findProductInTenant(input.tenantId, input.productId);
+    if (!existing) {
+      throw new AppError("محصول یافت نشد", 404, "PRODUCT_NOT_FOUND");
+    }
+
+    const updated = await catalogRepo.updateProduct(input.tenantId, input.productId, input.patch);
+    await writeAuditLog({
+      tenantId: input.tenantId,
+      actorUserId: input.actorUserId,
+      action: "product.update",
+      resource: "product",
+      resourceId: input.productId,
+      messageFa: `محصول ${updated?.title ?? input.productId} ویرایش شد`,
+    });
+    return updated;
+  }
+
+  async deleteProduct(input: { tenantId: string; actorUserId: string; productId: string }) {
+    const existing = await catalogRepo.findProductInTenant(input.tenantId, input.productId);
+    if (!existing) {
+      throw new AppError("محصول یافت نشد", 404, "PRODUCT_NOT_FOUND");
+    }
+
+    const removed = await catalogRepo.softDeleteProduct(input.tenantId, input.productId);
+    await writeAuditLog({
+      tenantId: input.tenantId,
+      actorUserId: input.actorUserId,
+      action: "product.delete",
+      resource: "product",
+      resourceId: input.productId,
+      messageFa: `محصول ${existing.title} حذف شد`,
+    });
+    return removed;
   }
 
   async adjustInventory(input: {

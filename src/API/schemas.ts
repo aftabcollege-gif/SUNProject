@@ -59,6 +59,9 @@ export const createProductSchema = z.object({
   discountPercent: z.coerce.number().min(0).max(100).optional(),
   minStockLevel: z.coerce.number().int().min(0).optional(),
   reorderPoint: z.coerce.number().int().min(0).optional(),
+  imageUrl: z.string().max(600000).optional(),
+  commissionType: z.enum(["percent", "fixed"]).optional(),
+  commissionValue: z.coerce.number().min(0).optional(),
   attributes: z.record(z.string(), z.unknown()).optional(),
   variants: z
     .array(
@@ -72,6 +75,49 @@ export const createProductSchema = z.object({
       })
     )
     .min(1),
+});
+
+export const updateProductSchema = z.object({
+  title: z.string().min(2).optional(),
+  description: z.string().min(5).optional(),
+  basePrice: z.coerce.number().positive().optional(),
+  discountPercent: z.coerce.number().min(0).max(100).optional(),
+  status: z.enum(["draft", "published", "archived"]).optional(),
+  categoryId: z.string().uuid().nullable().optional(),
+  imageUrl: z.string().max(600000).nullable().optional(),
+  commissionType: z.enum(["percent", "fixed"]).optional(),
+  commissionValue: z.coerce.number().min(0).optional(),
+});
+
+export const baseListCreateSchema = z.object({
+  code: z
+    .string()
+    .min(2)
+    .max(96)
+    .regex(/^[a-z0-9_\-]+$/, "کد فقط شامل حروف کوچک انگلیسی، عدد، خط تیره و زیرخط"),
+  label: z.string().min(1).max(255),
+  items: z
+    .array(
+      z.object({
+        value: z.string().min(1).max(255),
+        label: z.string().min(1).max(255),
+        sortOrder: z.coerce.number().int().optional(),
+      })
+    )
+    .optional(),
+});
+
+export const baseListItemCreateSchema = z.object({
+  value: z.string().min(1).max(255),
+  label: z.string().min(1).max(255),
+  sortOrder: z.coerce.number().int().optional(),
+});
+
+export const baseListItemUpdateSchema = z.object({
+  value: z.string().min(1).max(255).optional(),
+  label: z.string().min(1).max(255).optional(),
+  sortOrder: z.coerce.number().int().optional(),
+  isActive: z.boolean().optional(),
 });
 
 export const inventoryAdjustSchema = z.object({
