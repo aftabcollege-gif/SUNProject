@@ -14,11 +14,26 @@ export async function apiClient<T>(path: string, init: RequestInit = {}, token?:
   headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetch(path, {
-    ...init,
-    headers,
-    cache: "no-store",
-  });
+  const timeoutMs = 20_000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      ...init,
+      headers,
+      cache: "no-store",
+      signal: init.signal ?? controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new ApiClientError("پاسخ سرور بیش از حد طول کشید. دیتابیس را بررسی کنید.", 504, "REQUEST_TIMEOUT");
+    }
+    throw new ApiClientError("ارتباط با سرور برقرار نشد.", 503, "NETWORK_ERROR");
+  } finally {
+    clearTimeout(timer);
+  }
 
   const body = await response.json().catch(() => null);
   if (!response.ok) {

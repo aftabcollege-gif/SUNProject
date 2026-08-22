@@ -5,6 +5,7 @@ import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { PGlite } from "@electric-sql/pglite";
 import { Pool } from "pg";
 import * as schema from "./schema";
+import { AppError } from "@/Shared/errors";
 
 const PGLITE_DIR = resolve(process.cwd(), ".pglite-data/sun");
 
@@ -16,9 +17,13 @@ const globalForDb = globalThis as typeof globalThis & {
   __sunDb?: AppDB;
 };
 
+function isServerlessRuntime(): boolean {
+  return Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.FLY_APP_NAME);
+}
+
 /** True when no external Postgres is configured (embedded local fallback). */
 export function isPgliteFallback(): boolean {
-  return !process.env.DATABASE_URL;
+  return !process.env.DATABASE_URL && !isServerlessRuntime();
 }
 
 /**
@@ -37,21 +42,30 @@ export function getPgliteInstance(): PGlite {
 /**
  * Lazily create the Drizzle client.
  *
- * We deliberately avoid connecting (and avoid throwing) at module-import time
- * so that `next build`, CI pipelines, and server-side page-data collection do
- * not require DATABASE_URL. The first real query triggers the connection and,
- * if the variable is missing, falls back to an embedded local PGlite database
- * (`.pglite-data/`) so the app is fully runnable in a sandbox with zero
- * external services. Production deployments keep using DATABASE_URL (Neon,
- * Render, Supabase, …) exactly as before.
+ * Local/dev: if DATABASE_URL is missing, fall back to embedded PGlite.
+ * Vercel / serverless: never start PGlite (it hangs on a read-only FS and
+ * has no persisted seed). Fail fast with a clear error instead of spinning.
  */
 function createClient(): AppDB {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
+    if (isServerlessRuntime() || process.env.NODE_ENV === "production") {
+      throw new AppError(
+        "دیتابیس روی سرور تنظیم نشده است. متغیر DATABASE_URL را در Vercel اضافه کنید و seed را اجرا کنید.",
+        503,
+        "DATABASE_NOT_CONFIGURED",
+      );
+    }
     return drizzlePglite(getPgliteInstance(), { schema }) as unknown as AppDB;
   }
   if (!globalForDb.__sunDbPool) {
-    globalForDb.__sunDbPool = new Pool({ connectionString: databaseUrl });
+    globalForDb.__sunDbPool = new Pool({
+      connectionString: databaseUrl,
+      max: isServerlessRuntime() ? 1 : 10,
+      connectionTimeoutMillis: 8_000,
+      idleTimeoutMillis: 10_000,
+      allowExitOnIdle: true,
+    });
   }
   return drizzle(globalForDb.__sunDbPool, { schema });
 }

@@ -81,6 +81,7 @@ docker compose up --build -d
 الگوی کامل در `.env.example` موجود است.
 
 ## Troubleshooting
+- ورود ادمین روی Vercel بدون خطا گیر می‌کند: روی سرورلس PGlite وجود ندارد. در پروژه Vercel مقدار `DATABASE_URL` (Neon/Supabase) را ست کنید، سپس `npm run db:migrate` یا workflow `DB Setup` را اجرا کنید تا حساب `09120000000` ساخته شود.
 - خطای DB: بررسی DATABASE_URL و دسترسی PostgreSQL
 - خطای Auth: بررسی JWT secretها
 - خطای Callback پرداخت: بررسی PAYMENT_CALLBACK_SECRET و `x-callback-signature`

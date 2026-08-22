@@ -43,6 +43,16 @@ export async function parseJson<T>(req: Request, schema: z.Schema<T>): Promise<T
   return parsed.data;
 }
 
+function isDbConnectivityError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const message = error.message.toLowerCase();
+  return (
+    error.name === "AggregateError" ||
+    /timeout|econnrefused|enotfound|econnreset|ssl|connect/i.test(message) ||
+    /connection terminated|remaining connection slots|too many clients/i.test(message)
+  );
+}
+
 export function handleError(error: unknown) {
   if (isAppError(error)) {
     appLog("warn", "Handled application error", {
