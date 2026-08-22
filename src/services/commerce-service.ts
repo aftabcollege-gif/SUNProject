@@ -14,4 +14,11 @@ export const commerceService = {
     apiClient("/api/v1/commerce/orders", { method: "POST", body: JSON.stringify(payload) }, token),
 
   listOrders: (token: string) => apiClient("/api/v1/commerce/orders", { method: "GET" }, token),
+
+  initiatePayment: (payload: { orderId: string; gateway: string }, token: string) =>
+    apiClient<{ payment: { id: string }; gatewayRedirectUrl: string }>(
+      "/api/v1/commerce/payments/initiate",
+      { method: "POST", body: JSON.stringify(payload) },
+      token
+    ),
 };
