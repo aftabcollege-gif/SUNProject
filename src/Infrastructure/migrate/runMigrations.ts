@@ -2,6 +2,8 @@ import "dotenv/config";
 import { Pool } from "pg";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { getPgliteInstance, isPgliteFallback } from "@/db";
+import { runSeed } from "@/Infrastructure/seed/seed";
 
 /**
  * Applies the project's SQL schema migrations in strict order against the live
@@ -30,22 +32,21 @@ const MIGRATIONS_DIR = join(process.cwd(), "drizzle");
 
 async function runMigrations() {
   const url = process.env.DATABASE_URL;
-  if (!url) {
-    console.error("✗ DATABASE_URL is not set. Put it in .env or export it in your shell.");
-    process.exit(1);
+  const isEmbedded = isPgliteFallback();
+
+  if (isEmbedded) {
+    console.log("DATABASE_URL is not set — using the embedded PGlite dev database (.pglite-data).");
   }
 
   // Hosted PostgreSQL providers require TLS; a plain local dev DB does not.
-  const needsSsl = /neon\.tech|sslmode=require|sslmode=verify|render\.com|supabase\.co|pooler/i.test(
-    url,
-  );
+  const needsSsl =
+    !isEmbedded && /neon\.tech|sslmode=require|sslmode=verify|render\.com|supabase\.co|pooler/i.test(url ?? "");
 
-  const pool = new Pool({
-    connectionString: url,
-    ssl: needsSsl ? { rejectUnauthorized: true } : undefined,
-  });
+  const pool = isEmbedded ? null : new Pool({ connectionString: url, ssl: needsSsl ? { rejectUnauthorized: true } : undefined });
+  // Shared instance: the same PGlite connection also backs `db` (used by seed).
+  const pglite = isEmbedded ? getPgliteInstance() : null;
 
-  console.log(`Connecting to database… (ssl=${needsSsl ? "on" : "off"})`);
+  console.log(`Connecting to database… (mode=${isEmbedded ? "embedded-pglite" : "postgres"}, ssl=${needsSsl ? "on" : "off"})`);
   try {
     for (const file of SCHEMA_FILES) {
       const sql = readFileSync(join(MIGRATIONS_DIR, file), "utf8");
@@ -67,16 +68,27 @@ async function runMigrations() {
 
       process.stdout.write(`▶ applying ${file} (${statements.length} statements) … `);
       for (const stmt of statements) {
-        await pool.query(stmt);
+        if (pglite) {
+          await pglite.exec(stmt);
+        } else {
+          await pool!.query(stmt);
+        }
       }
       console.log("ok");
     }
     console.log("✓ All schema migrations applied successfully.");
+
+    if (pglite) {
+      console.log("▶ Seeding demo data (tenant, roles, base-info, suncandel catalog) …");
+      await runSeed();
+      console.log("✓ Seed completed.");
+    }
   } catch (err) {
     console.error("\n✗ Migration failed:", err instanceof Error ? err.message : err);
     process.exitCode = 1;
   } finally {
-    await pool.end();
+    await pglite?.close();
+    await pool?.end();
   }
 }
 

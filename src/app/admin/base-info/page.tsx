@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { catalogService, type BaseList } from "@/services/catalog-service";
+import { adminService, type BrandRow, type CategoryRow } from "@/services/admin-service";
 import { ApiClientError } from "@/services/api-client";
 import { useAuthStore } from "@/store/auth-store";
 import { AppShell } from "@/layouts/AppShell";
@@ -16,6 +17,13 @@ export default function AdminBaseInfoPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+
+  const [categories, setCategories] = useState<CategoryRow[]>([]);
+  const [brands, setBrands] = useState<BrandRow[]>([]);
+  const [newCat, setNewCat] = useState({ name: "", slug: "" });
+  const [newBrand, setNewBrand] = useState({ name: "", slug: "" });
+  const [catEdit, setCatEdit] = useState<Record<string, string>>({});
+  const [brandEdit, setBrandEdit] = useState<Record<string, string>>({});
 
   const [newList, setNewList] = useState({ code: "", label: "" });
   const [addItem, setAddItem] = useState<Record<string, { value: string; label: string }>>({});
@@ -38,6 +46,115 @@ export default function AdminBaseInfoPage() {
   useEffect(() => {
     if (ready && isAuthenticated) load();
   }, [ready, isAuthenticated, load]);
+
+  const loadCatalogInfo = useCallback(async () => {
+    if (!token) return;
+    try {
+      const [cats, brs] = await Promise.all([adminService.categories(token), adminService.brands(token)]);
+      setCategories(cats);
+      setBrands(brs);
+    } catch {
+      // secondary panel — ignore
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (ready && isAuthenticated) loadCatalogInfo();
+  }, [ready, isAuthenticated, loadCatalogInfo]);
+
+  const createCategory = async () => {
+    if (!token) return;
+    const slug = sanitizeSlug(newCat.slug) || sanitizeSlug(newCat.name).replace(/[^a-z0-9-]/g, "") || `cat-${Date.now()}`;
+    if (newCat.name.trim().length < 2) {
+      setError("نام دسته‌بندی را وارد کنید.");
+      return;
+    }
+    try {
+      await adminService.createCategory({ name: newCat.name.trim(), slug }, token);
+      setNewCat({ name: "", slug: "" });
+      flash("دسته‌بندی ایجاد شد.");
+      await loadCatalogInfo();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "ایجاد دسته‌بندی ناموفق بود.");
+    }
+  };
+
+  const saveCategory = async (id: string) => {
+    if (!token) return;
+    const name = catEdit[id];
+    if (!name || name.trim().length < 2) return;
+    try {
+      await adminService.updateCategory(id, { name: name.trim() }, token);
+      setCatEdit((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      flash("دسته‌بندی ویرایش شد.");
+      await loadCatalogInfo();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "ویرایش ناموفق بود.");
+    }
+  };
+
+  const removeCategory = async (id: string) => {
+    if (!token) return;
+    if (!confirm("این دسته‌بندی حذف شود؟ محصولات متصل بدون دسته خواهند ماند.")) return;
+    try {
+      await adminService.deleteCategory(id, token);
+      flash("دسته‌بندی حذف شد.");
+      await loadCatalogInfo();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "حذف ناموفق بود.");
+    }
+  };
+
+  const createBrand = async () => {
+    if (!token) return;
+    const slug = sanitizeSlug(newBrand.slug) || sanitizeSlug(newBrand.name).replace(/[^a-z0-9-]/g, "") || `brand-${Date.now()}`;
+    if (newBrand.name.trim().length < 2) {
+      setError("نام برند را وارد کنید.");
+      return;
+    }
+    try {
+      await adminService.createBrand({ name: newBrand.name.trim(), slug }, token);
+      setNewBrand({ name: "", slug: "" });
+      flash("برند ایجاد شد.");
+      await loadCatalogInfo();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "ایجاد برند ناموفق بود.");
+    }
+  };
+
+  const saveBrand = async (id: string) => {
+    if (!token) return;
+    const name = brandEdit[id];
+    if (!name || name.trim().length < 2) return;
+    try {
+      await adminService.updateBrand(id, { name: name.trim() }, token);
+      setBrandEdit((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      flash("برند ویرایش شد.");
+      await loadCatalogInfo();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "ویرایش ناموفق بود.");
+    }
+  };
+
+  const removeBrand = async (id: string) => {
+    if (!token) return;
+    if (!confirm("این برند حذف شود؟")) return;
+    try {
+      await adminService.deleteBrand(id, token);
+      flash("برند حذف شد.");
+      await loadCatalogInfo();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "حذف ناموفق بود.");
+    }
+  };
 
   const flash = (text: string) => {
     setMsg(text);
@@ -275,6 +392,116 @@ export default function AdminBaseInfoPage() {
                 </section>
               ))
             )}
+
+            {isAuthenticated ? (
+              <>
+                <section className="surface rounded-3xl p-6">
+                  <h2 className="text-lg font-bold">دسته‌بندی محصولات</h2>
+                  <p className="mt-1 text-sm text-muted">
+                    این دسته‌ها در فرم محصول (کمبوباکس «دسته‌بندی») استفاده می‌شوند.
+                  </p>
+                  <div className="mt-4 grid gap-3 md:grid-cols-[2fr_2fr_auto] md:items-end">
+                    <div className="field">
+                      <label className="field-label">نام دسته</label>
+                      <input
+                        className="input-base"
+                        placeholder="مثلاً شمع و رایحه"
+                        value={newCat.name}
+                        onChange={(e) => setNewCat((p) => ({ ...p, name: e.target.value }))}
+                      />
+                    </div>
+                    <div className="field">
+                      <label className="field-label">شناسه (slug)</label>
+                      <input
+                        className="input-base"
+                        dir="ltr"
+                        placeholder="candles"
+                        value={newCat.slug}
+                        onChange={(e) => setNewCat((p) => ({ ...p, slug: e.target.value }))}
+                      />
+                    </div>
+                    <button className="btn-secondary" onClick={createCategory}>افزودن دسته</button>
+                  </div>
+
+                  <div className="mt-4 space-y-2">
+                    {categories.length === 0 ? (
+                      <p className="text-sm text-muted">دسته‌ای تعریف نشده است.</p>
+                    ) : (
+                      categories.map((c) => (
+                        <div key={c.id} className="grid grid-cols-1 items-center gap-2 rounded-2xl border border-[var(--color-border)] p-3 md:grid-cols-[2fr_2fr_auto]">
+                          <input
+                            className="input-base text-sm"
+                            value={catEdit[c.id] ?? c.name}
+                            onChange={(e) => setCatEdit((p) => ({ ...p, [c.id]: e.target.value }))}
+                          />
+                          <code className="text-xs text-muted" dir="ltr">{c.slug}</code>
+                          <div className="flex justify-end gap-2">
+                            {catEdit[c.id] !== undefined ? (
+                              <button className="btn-secondary text-xs" onClick={() => saveCategory(c.id)}>ذخیره</button>
+                            ) : null}
+                            <button className="btn-ghost text-xs text-[var(--color-error)]" onClick={() => removeCategory(c.id)}>حذف</button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </section>
+
+                <section className="surface rounded-3xl p-6">
+                  <h2 className="text-lg font-bold">برندهای محصول</h2>
+                  <div className="mt-4 grid gap-3 md:grid-cols-[2fr_2fr_auto] md:items-end">
+                    <div className="field">
+                      <label className="field-label">نام برند</label>
+                      <input
+                        className="input-base"
+                        placeholder="مثلاً SUN"
+                        value={newBrand.name}
+                        onChange={(e) => setNewBrand((p) => ({ ...p, name: e.target.value }))}
+                      />
+                    </div>
+                    <div className="field">
+                      <label className="field-label">شناسه (slug)</label>
+                      <input
+                        className="input-base"
+                        dir="ltr"
+                        placeholder="sun"
+                        value={newBrand.slug}
+                        onChange={(e) => setNewBrand((p) => ({ ...p, slug: e.target.value }))}
+                      />
+                    </div>
+                    <button className="btn-secondary" onClick={createBrand}>افزودن برند</button>
+                  </div>
+
+                  <div className="mt-4 space-y-2">
+                    {brands.length === 0 ? (
+                      <p className="text-sm text-muted">برندی تعریف نشده است.</p>
+                    ) : (
+                      brands.map((b) => (
+                        <div key={b.id} className="grid grid-cols-1 items-center gap-2 rounded-2xl border border-[var(--color-border)] p-3 md:grid-cols-[2fr_2fr_auto]">
+                          <input
+                            className="input-base text-sm"
+                            value={brandEdit[b.id] ?? b.name}
+                            onChange={(e) => setBrandEdit((p) => ({ ...p, [b.id]: e.target.value }))}
+                          />
+                          <code className="text-xs text-muted" dir="ltr">{b.slug}</code>
+                          <div className="flex justify-end gap-2">
+                            {brandEdit[b.id] !== undefined ? (
+                              <button className="btn-secondary text-xs" onClick={() => saveBrand(b.id)}>ذخیره</button>
+                            ) : null}
+                            <button className="btn-ghost text-xs text-[var(--color-error)]" onClick={() => removeBrand(b.id)}>حذف</button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </section>
+
+                <section className="surface rounded-3xl p-6 text-sm text-muted">
+                  💡 مقادیر کلیدی سامانه (پول، کمیسیون پیش‌فرض، تم) از منوی{" "}
+                  <a href="/admin/settings" className="font-semibold underline">«تنظیمات سامانه»</a> قابل تغییر است.
+                </section>
+              </>
+            ) : null}
           </>
         ) : null}
       </div>

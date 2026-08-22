@@ -54,6 +54,37 @@ export class VendorRepository {
     return rows[0] ?? null;
   }
 
+  /** The vendor owned by the given user (vendor owner). */
+  async findVendorByOwner(tenantId: string, ownerUserId: string) {
+    const rows = await db
+      .select()
+      .from(vendors)
+      .where(and(eq(vendors.ownerUserId, ownerUserId), eq(vendors.tenantId, tenantId)))
+      .limit(1);
+
+    return rows[0] ?? null;
+  }
+
+  async updateVendor(
+    vendorId: string,
+    tenantId: string,
+    patch: {
+      legalName?: string;
+      nationalId?: string;
+      verificationStatus?: "pending" | "verified" | "suspended" | "rejected";
+      businessInfo?: Record<string, unknown>;
+      financialInfo?: Record<string, unknown>;
+    }
+  ) {
+    const rows = await db
+      .update(vendors)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(and(eq(vendors.id, vendorId), eq(vendors.tenantId, tenantId)))
+      .returning();
+
+    return rows[0] ?? null;
+  }
+
   async createStore(input: {
     tenantId: string;
     vendorId: string;
@@ -88,6 +119,36 @@ export class VendorRepository {
       .from(stores)
       .where(and(eq(stores.id, storeId), eq(stores.tenantId, tenantId)))
       .limit(1);
+    return rows[0] ?? null;
+  }
+
+  async updateStore(
+    storeId: string,
+    tenantId: string,
+    patch: {
+      name?: string;
+      slug?: string;
+      status?: "draft" | "active" | "inactive";
+      settings?: Record<string, unknown>;
+    }
+  ) {
+    const rows = await db
+      .update(stores)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(and(eq(stores.id, storeId), eq(stores.tenantId, tenantId)))
+      .returning();
+
+    return rows[0] ?? null;
+  }
+
+  /** Soft archive: deactivate the store and keep all history. */
+  async archiveStore(storeId: string, tenantId: string) {
+    const rows = await db
+      .update(stores)
+      .set({ status: "inactive", updatedAt: new Date() })
+      .where(and(eq(stores.id, storeId), eq(stores.tenantId, tenantId)))
+      .returning();
+
     return rows[0] ?? null;
   }
 

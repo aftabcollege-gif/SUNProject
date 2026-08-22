@@ -13,6 +13,84 @@ export class CatalogService {
     return catalogRepo.listCategories(tenantId);
   }
 
+  async updateCategory(
+    input: { tenantId: string | null; categoryId: string; actorUserId: string },
+    patch: { name?: string; slug?: string; parentId?: string | null; isActive?: boolean }
+  ) {
+    const updated = await catalogRepo.updateCategory(input.categoryId, input.tenantId, patch);
+    if (!updated) {
+      throw new AppError("دسته‌بندی یافت نشد", 404, "CATEGORY_NOT_FOUND");
+    }
+    await writeAuditLog({
+      tenantId: input.tenantId,
+      actorUserId: input.actorUserId,
+      action: "category.update",
+      resource: "category",
+      resourceId: input.categoryId,
+      messageFa: `دسته‌بندی ${updated.name} ویرایش شد`,
+    });
+    return updated;
+  }
+
+  async deleteCategory(input: { tenantId: string | null; categoryId: string; actorUserId: string }) {
+    const removed = await catalogRepo.deleteCategory(input.categoryId, input.tenantId);
+    if (!removed) {
+      throw new AppError("دسته‌بندی یافت نشد", 404, "CATEGORY_NOT_FOUND");
+    }
+    await writeAuditLog({
+      tenantId: input.tenantId,
+      actorUserId: input.actorUserId,
+      action: "category.delete",
+      resource: "category",
+      resourceId: input.categoryId,
+      messageFa: `دسته‌بندی ${removed.name} حذف شد`,
+    });
+    return removed;
+  }
+
+  async createBrand(input: { tenantId?: string | null; name: string; slug: string }) {
+    return catalogRepo.createBrand(input);
+  }
+
+  async listBrands(tenantId?: string | null) {
+    return catalogRepo.listBrands(tenantId);
+  }
+
+  async updateBrand(
+    input: { tenantId: string | null; brandId: string; actorUserId: string },
+    patch: { name?: string; slug?: string }
+  ) {
+    const updated = await catalogRepo.updateBrand(input.brandId, input.tenantId, patch);
+    if (!updated) {
+      throw new AppError("برند یافت نشد", 404, "BRAND_NOT_FOUND");
+    }
+    await writeAuditLog({
+      tenantId: input.tenantId,
+      actorUserId: input.actorUserId,
+      action: "brand.update",
+      resource: "brand",
+      resourceId: input.brandId,
+      messageFa: `برند ${updated.name} ویرایش شد`,
+    });
+    return updated;
+  }
+
+  async deleteBrand(input: { tenantId: string | null; brandId: string; actorUserId: string }) {
+    const removed = await catalogRepo.deleteBrand(input.brandId, input.tenantId);
+    if (!removed) {
+      throw new AppError("برند یافت نشد", 404, "BRAND_NOT_FOUND");
+    }
+    await writeAuditLog({
+      tenantId: input.tenantId,
+      actorUserId: input.actorUserId,
+      action: "brand.delete",
+      resource: "brand",
+      resourceId: input.brandId,
+      messageFa: `برند ${removed.name} حذف شد`,
+    });
+    return removed;
+  }
+
   async createProduct(input: {
     tenantId: string;
     actorUserId: string;

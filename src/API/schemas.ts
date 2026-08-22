@@ -31,11 +31,31 @@ export const createVendorSchema = z.object({
   nationalId: z.string().min(6),
   businessInfo: z.record(z.string(), z.unknown()).optional(),
   financialInfo: z.record(z.string(), z.unknown()).optional(),
+  // Admin-only convenience: create/link the vendor owner user at the same time.
+  ownerFullName: z.string().min(2).optional(),
+  ownerPhone: z.string().min(10).max(20).optional(),
+  ownerPassword: z.string().min(8).optional(),
+  ownerUserId: z.string().uuid().optional(),
+});
+
+export const updateVendorSchema = z.object({
+  legalName: z.string().min(2).optional(),
+  nationalId: z.string().min(6).optional(),
+  verificationStatus: z.enum(["pending", "verified", "suspended", "rejected"]).optional(),
+  businessInfo: z.record(z.string(), z.unknown()).optional(),
+  financialInfo: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const createStoreSchema = z.object({
   name: z.string().min(2),
   slug: z.string().min(2),
+  settings: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const updateStoreSchema = z.object({
+  name: z.string().min(2).optional(),
+  slug: z.string().min(2).optional(),
+  status: z.enum(["draft", "active", "inactive"]).optional(),
   settings: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -48,6 +68,23 @@ export const createCategorySchema = z.object({
   name: z.string().min(2),
   slug: z.string().min(2),
   parentId: z.string().uuid().optional(),
+});
+
+export const updateCategorySchema = z.object({
+  name: z.string().min(2).optional(),
+  slug: z.string().min(2).optional(),
+  parentId: z.string().uuid().nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const createBrandSchema = z.object({
+  name: z.string().min(2),
+  slug: z.string().min(2),
+});
+
+export const updateBrandSchema = z.object({
+  name: z.string().min(2).optional(),
+  slug: z.string().min(2).optional(),
 });
 
 export const createProductSchema = z.object({
@@ -171,6 +208,20 @@ export const customerAddressSchema = z.object({
   line1: z.string().min(5),
   postalCode: z.string().min(5),
   isDefault: z.boolean().optional(),
+});
+
+export const customerAddressUpdateSchema = z.object({
+  province: z.string().min(2).optional(),
+  city: z.string().min(2).optional(),
+  line1: z.string().min(5).optional(),
+  postalCode: z.string().min(5).optional(),
+  isDefault: z.boolean().optional(),
+});
+
+export const systemConfigUpsertSchema = z.object({
+  key: z.string().min(2).max(128),
+  value: z.record(z.string(), z.unknown()),
+  isSecretRef: z.boolean().optional(),
 });
 
 export const activitySchema = z.object({

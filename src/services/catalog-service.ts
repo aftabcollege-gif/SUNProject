@@ -30,7 +30,8 @@ export type VariantRow = {
   isDefault: boolean;
 };
 
-export type ProductWithStore = { product: ProductRow; storeName: string };
+export type ProductWithStore = { product: ProductRow; storeName: string; variantId: string; stockQty: number };
+export type ProductWithStoreRow = { product: ProductRow; store: { name: string }; variantId: string; stockQty: number };
 export type ProductDetail = { product: ProductRow; variants: VariantRow[] };
 
 export type BaseListOption = { value: string; label: string; sortOrder: number };
@@ -44,7 +45,7 @@ export type BaseList = {
 
 export const catalogService = {
   listProducts: (storeId: string, token: string) =>
-    apiClient<{ product: ProductRow; store: { name: string } }[]>(
+    apiClient<ProductWithStoreRow[]>(
       `/api/v1/catalog/products?storeId=${storeId}`,
       { method: "GET" },
       token
@@ -86,6 +87,7 @@ export const catalogService = {
       basePrice: number;
       discountPercent: number;
       status: "draft" | "published" | "archived";
+      categoryId: string | null;
       imageUrl: string | null;
       commissionType: "percent" | "fixed";
       commissionValue: number;
@@ -96,7 +98,26 @@ export const catalogService = {
   deleteProduct: (id: string, token: string) =>
     apiClient(`/api/v1/catalog/products/${id}`, { method: "DELETE" }, token),
 
-  listCategories: (token: string) => apiClient(`/api/v1/catalog/categories`, { method: "GET" }, token),
+  adjustInventory: (
+    payload: {
+      variantId: string;
+      movementType: "in" | "out" | "adjustment";
+      quantity: number;
+      reason: string;
+    },
+    token: string
+  ) =>
+    apiClient(`/api/v1/catalog/inventory/movements`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }, token),
+
+  listCategories: (token: string) =>
+    apiClient<Array<{ id: string; tenantId: string | null; parentId: string | null; name: string; slug: string; isActive: boolean }>>(
+      `/api/v1/catalog/categories`,
+      { method: "GET" },
+      token
+    ),
 
   myStores: (token: string) => apiClient<StoreListRow[]>(`/api/v1/stores/owned`, { method: "GET" }, token),
 

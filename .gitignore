@@ -28,6 +28,9 @@ yarn-error.log*
 .env.development
 .env.production
 
+# embedded dev database (PGlite fallback when DATABASE_URL is absent)
+/.pglite-data/
+
 # vercel
 .vercel
 

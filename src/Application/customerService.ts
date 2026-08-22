@@ -1,3 +1,4 @@
+import { AppError } from "@/Shared/errors";
 import { CustomerRepository } from "@/Infrastructure/repositories/customerRepository";
 import { writeAuditLog } from "@/Shared/audit";
 
@@ -26,6 +27,52 @@ export class CustomerService {
     });
 
     return updated;
+  }
+
+  /** Customers with purchase stats; may be scoped to a vendor's stores. */
+  async listCustomers(tenantId: string, vendorId?: string) {
+    return customerRepo.listCustomersWithStats(tenantId, vendorId);
+  }
+
+  async updateAddress(input: {
+    userId: string;
+    tenantId: string;
+    addressId: string;
+    patch: { province?: string; city?: string; line1?: string; postalCode?: string; isDefault?: boolean };
+  }) {
+    const customer = await customerRepo.getOrCreateByUserId(input.userId, input.tenantId);
+    const address = await customerRepo.getAddressById(customer.id, input.addressId);
+    if (!address) {
+      throw new AppError("آدرس یافت نشد", 404, "ADDRESS_NOT_FOUND");
+    }
+    const updated = await customerRepo.updateAddress(customer.id, input.addressId, input.patch);
+
+    await writeAuditLog({
+      tenantId: input.tenantId,
+      actorUserId: input.userId,
+      action: "customer.address.update",
+      resource: "customer_address",
+      resourceId: input.addressId,
+      messageFa: "آدرس مشتری ویرایش شد",
+    });
+
+    return updated;
+  }
+
+  async deleteAddress(input: { userId: string; tenantId: string; addressId: string }) {
+    const customer = await customerRepo.getOrCreateByUserId(input.userId, input.tenantId);
+    const removed = await customerRepo.deleteAddress(customer.id, input.addressId);
+
+    await writeAuditLog({
+      tenantId: input.tenantId,
+      actorUserId: input.userId,
+      action: "customer.address.delete",
+      resource: "customer_address",
+      resourceId: input.addressId,
+      messageFa: "آدرس مشتری حذف شد",
+    });
+
+    return removed;
   }
 
   async addAddress(input: {

@@ -3,6 +3,7 @@ import { AppError } from "@/Shared/errors";
 import { CommerceRepository } from "@/Infrastructure/repositories/commerceRepository";
 import { CustomerRepository } from "@/Infrastructure/repositories/customerRepository";
 import { CatalogRepository } from "@/Infrastructure/repositories/catalogRepository";
+import { VendorRepository } from "@/Infrastructure/repositories/vendorRepository";
 import { db } from "@/db";
 import { orderItems, orders, productVariants } from "@/db/schema";
 import { assertEnoughStock } from "@/Domain/catalog/inventoryRules";
@@ -14,6 +15,7 @@ import { writeAuditLog } from "@/Shared/audit";
 const commerceRepo = new CommerceRepository();
 const customerRepo = new CustomerRepository();
 const catalogRepo = new CatalogRepository();
+const vendorRepo = new VendorRepository();
 
 export class CommerceService {
   async getOrCreateCart(input: { tenantId: string; userId: string; storeId: string }) {
@@ -183,6 +185,25 @@ export class CommerceService {
   async listOrders(tenantId: string, userId: string) {
     const customer = await customerRepo.getOrCreateByUserId(userId, tenantId);
     return commerceRepo.listOrdersByCustomer(customer.id, tenantId);
+  }
+
+  /** All orders in a tenant (admin). */
+  async listOrdersAdmin(tenantId: string) {
+    return commerceRepo.listOrdersAdmin(tenantId);
+  }
+
+  /** Orders of the acting vendor's stores. */
+  async listOrdersForVendor(tenantId: string, userId: string) {
+    const vendor = await vendorRepo.findVendorByOwner(tenantId, userId);
+    if (!vendor) {
+      throw new AppError("فروشنده‌ای برای این حساب ثبت نشده است", 404, "VENDOR_NOT_FOUND");
+    }
+    return commerceRepo.listOrdersByVendorStore(tenantId, vendor.id);
+  }
+
+  /** All payments in a tenant (admin). */
+  async listPaymentsAdmin(tenantId: string) {
+    return commerceRepo.listPaymentsAdmin(tenantId);
   }
 
   async updateOrderStatus(input: {

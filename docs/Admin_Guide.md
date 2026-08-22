@@ -1,5 +1,43 @@
-# Admin Guide
+# راهنمای پنل ادمین (Admin Guide)
 
-- Monitor audit logs: `/api/v1/system/audit-logs`
-- Monitor AI analytics: `/api/v1/ai/analytics/insights`
-- Validate model registry: `/api/v1/ai/models`
+ورود: `/admin/login` — حساب نمونه: `09120000000` / `Admin@1403`
+
+## داشبورد
+- `/admin/dashboard` — آمار زنده (فروشندگان، فروشگاه‌ها، محصولات، سفارش‌ها، درآمد).
+
+## فروشندگان و فروشگاه‌ها
+- `/admin/vendors` — فهرست، جستجو، ایجاد فروشنده (همراه حساب کاربری مالک)، ویرایش اطلاعات حقوقی/تجاری و تغییر وضعیت (در انتظار، تأیید، مسدود، رد).
+- `/admin/stores` — فهرست فروشگاه‌ها (محصول: نام فروشنده)، ایجاد فروشگاه برای هر فروشنده، ویرایش نام/اسلاگ/تم/دامنه/توضیح، و غیرفعال‌سازی. تغییر اسلاگ پس از ایجاد فقط ادمین؛ فروشنده مالک نمی‌تواند اسلاگ را عوض کند (403).
+
+## محصولات
+- `/admin/products` — مدیریت کل کاتالوگ (تمام فروشگاه‌ها) با دسترسی کامل:
+  - افزودن محصول به هر فروشگاه (عنوان، توضیح، قیمت، تصویر، دسته، برند، واریانت/موجودی).
+  - تغییر تصویر، متن، قیمت، دسته، برند و کمیسیون محصول.
+  - حذف/آرشیو، تنظیم موجودی و نقطه سفارش مجدد.
+- کمیسیون هر محصول: `percent` (درصدی) یا `fixed` (مبلغ ثابت به تومان) — از طریق ستون «کمیسیون» جدول یا فرم محصول.
+
+## سفارش‌ها، مشتریان و CRM
+- `/admin/orders` — فهرست سفارش‌های کل پلتفرم، فیلتر وضعیت/فروشگاه، تغییر وضعیت مطابق ماشین حالت (created → confirmed → processing → shipping → completed؛ لغو در هر مرحله تا terminal).
+- `/admin/customers` — مشتریان با آمار سفارش/مبلغ، کشوی جزئیات (آدرس‌ها، فعالیت‌ها، تعاملات CRM) و ثبت تعامل جدید.
+- `/admin/crm` — ثبت و مشاهده تعاملات CRM (کانال، موضوع، جزئیات) به‌ازای هر مشتری.
+- `/admin/commission` — نمای تجمیعی کمیسیون همه محصولات؛ ویرایش درصد/مبلغ ثابت از همان جدول.
+- `/admin/payment` — پرداخت‌ها (درگاه، مبلغ، وضعیت، مرجع تراکنش، فروشگاه و مشتری).
+
+## اطلاعات پایه (Basic Info)
+- `/admin/base-info` — مدیریت «همه» مقادیر اولیه سامانه:
+  - لیست‌های پایه (کامبوی دراپ‌داون/مقادیر): واحد محصول، جنس، رایحه، دسته فروشگاه، کانال تماس، کانال CRM، سگمنت مشتری، وضعیت سفارش، نوع کمیسیون و **منوهای پورتال** (`portal_menu_admin` / `portal_menu_vendor` / `portal_menu_customer`) — سایدبار این منوها را زنده می‌خواند.
+  - دسته‌بندی‌ها و برندهای کاتالوگ (ایجاد/ویرایش/حذف/فعال‌سازی).
+  - تنظیمات سامانه (کلید/مقدار JSON).
+- `/admin/settings` — کلیدهای تنظیمات سامانه (مثال: `campaign.contact_whatsapp`، کمیسیون پیش‌فرض) با ویرایش/حذف.
+
+## ممیزی
+- `/admin/audit` — گزارش تغییرات و رویدادهای حساس (چه کسی، چه چیزی، کی) از `/api/v1/system/audit-logs`.
+
+## API (منابع)
+- فروشندگان: `GET/POST /api/v1/vendors`، `GET /api/v1/vendors/mine`، `PUT /api/v1/vendors/:id`
+- فروشگاه‌ها: `GET /api/v1/stores/all`، `GET /api/v1/stores/owned`، `GET/PUT/DELETE /api/v1/stores/:id`
+- کاتالوگ: `GET/POST /api/v1/catalog/products` (+ `?scope=tenant`)، `GET/PUT/DELETE /api/v1/catalog/products/:id`
+- کمیسیون: از همان `PUT /api/v1/catalog/products/:id` با `commissionType` و `commissionValue`.
+- سفارش‌ها: `GET /api/v1/commerce/orders?scope=admin|vendor`، `PATCH /api/v1/commerce/orders/:orderId/status`
+- CRM: `GET/POST /api/v1/crm/interactions`
+- پایه: `GET/POST /api/v1/system/base-lists`، `.../items`، `GET/PUT/DELETE /api/v1/system/config`

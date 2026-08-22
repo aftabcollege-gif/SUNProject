@@ -32,11 +32,15 @@ export async function POST(req: Request) {
     }
 
     const body = await parseJson(req, createVendorSchema);
-    const data = await vendorService.createVendor({
+    const data = await vendorService.createVendorWithOwner({
       tenantId,
-      ownerUserId: auth.sub,
+      actorUserId: auth.sub,
       legalName: body.legalName,
       nationalId: body.nationalId,
+      ownerFullName: body.ownerFullName,
+      ownerPhone: body.ownerPhone,
+      ownerPassword: body.ownerPassword,
+      ownerUserId: body.ownerUserId,
       businessInfo: body.businessInfo,
       financialInfo: body.financialInfo,
     });

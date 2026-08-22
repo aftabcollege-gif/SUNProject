@@ -3,12 +3,15 @@ import { db } from "@/db";
 import {
   cartItems,
   carts,
+  customers,
   invoices,
   orderItems,
   orders,
   payments,
   productVariants,
   products,
+  stores,
+  users,
 } from "@/db/schema";
 
 export class CommerceRepository {
@@ -169,6 +172,40 @@ export class CommerceRepository {
       .orderBy(desc(orders.createdAt));
   }
 
+  /** All orders in a tenant with customer + store info (admin). */
+  async listOrdersAdmin(tenantId: string) {
+    return db
+      .select({
+        order: orders,
+        customerName: users.fullName,
+        customerPhone: users.phone,
+        storeName: stores.name,
+      })
+      .from(orders)
+      .innerJoin(customers, eq(customers.id, orders.customerId))
+      .innerJoin(users, eq(users.id, customers.userId))
+      .innerJoin(stores, eq(stores.id, orders.storeId))
+      .where(eq(orders.tenantId, tenantId))
+      .orderBy(desc(orders.createdAt));
+  }
+
+  /** Orders belonging to a specific vendor's stores. */
+  async listOrdersByVendorStore(tenantId: string, vendorId: string) {
+    return db
+      .select({
+        order: orders,
+        customerName: users.fullName,
+        customerPhone: users.phone,
+        storeName: stores.name,
+      })
+      .from(orders)
+      .innerJoin(customers, eq(customers.id, orders.customerId))
+      .innerJoin(users, eq(users.id, customers.userId))
+      .innerJoin(stores, eq(stores.id, orders.storeId))
+      .where(and(eq(orders.tenantId, tenantId), eq(stores.vendorId, vendorId)))
+      .orderBy(desc(orders.createdAt));
+  }
+
   async updateOrderStatus(orderId: string, status: "created" | "confirmed" | "processing" | "shipping" | "completed" | "cancelled") {
     const rows = await db
       .update(orders)
@@ -191,6 +228,24 @@ export class CommerceRepository {
       })
       .returning();
     return rows[0];
+  }
+
+  /** All payments in a tenant with order/store info (admin). */
+  async listPaymentsAdmin(tenantId: string) {
+    return db
+      .select({
+        payment: payments,
+        orderNo: orders.orderNo,
+        customerName: users.fullName,
+        storeName: stores.name,
+      })
+      .from(payments)
+      .innerJoin(orders, eq(orders.id, payments.orderId))
+      .innerJoin(customers, eq(customers.id, orders.customerId))
+      .innerJoin(users, eq(users.id, customers.userId))
+      .innerJoin(stores, eq(stores.id, orders.storeId))
+      .where(eq(orders.tenantId, tenantId))
+      .orderBy(desc(payments.createdAt));
   }
 
   async getPaymentById(paymentId: string) {

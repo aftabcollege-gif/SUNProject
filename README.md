@@ -36,6 +36,24 @@ npx drizzle-kit push
 psql "$DATABASE_URL" -f drizzle/0001_seed.sql
 ```
 
+### Zero-setup local dev (embedded database)
+When `DATABASE_URL` is **not** set, the app automatically uses an embedded
+local Postgres (PGlite) stored in `.pglite-data/` — no external service needed:
+
+```bash
+npm run db:migrate   # migrations + demo seed (idempotent)
+npm run dev          # fully working app on http://localhost:3000
+```
+
+Production (Neon/Render/Supabase) keeps using `DATABASE_URL` exactly as before.
+
+## Demo Accounts (seeded)
+| نقش | موبایل | رمز عبور |
+| --- | --- | --- |
+| ادمین | `09120000000` | `Admin@1403` |
+| فروشنده suncandel.ir | `09120000001` | `Suncandel@1403` |
+| مشتری نمونه | `09120000002` | `Customer@1403` |
+
 ## Development
 ```bash
 npm run dev
