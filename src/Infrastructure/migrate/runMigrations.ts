@@ -1,0 +1,83 @@
+import "dotenv/config";
+import { Pool } from "pg";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * Applies the project's SQL schema migrations in strict order against the live
+ * database (e.g. Neon, Render, Supabase, or local Postgres).
+ *
+ * Why a custom runner instead of `drizzle-kit migrate`?
+ * `drizzle-kit migrate` only applies migrations registered in
+ * `drizzle/meta/_journal.json`. Our catalog/base-info migration
+ * (`0002_catalog_commission_images.sql`) is authored as raw SQL and is the
+ * single source of truth for the current schema, so we apply the files
+ * directly in order. This runner is idempotent-friendly: it targets fresh
+ * databases; re-running on an already-migrated DB will error on existing
+ * objects (expected) — just don't run it twice on the same DB.
+ *
+ * Data seeding (tenant, roles, permissions, suncandel catalog) is handled
+ * separately by `npm run db:seed`, which supersedes the legacy
+ * `drizzle/0001_seed.sql` — that file is intentionally NOT applied here.
+ */
+const SCHEMA_FILES = [
+  "0000_initial.sql",
+  "0001_ai_phase4.sql",
+  "0002_catalog_commission_images.sql",
+];
+
+const MIGRATIONS_DIR = join(process.cwd(), "drizzle");
+
+async function runMigrations() {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    console.error("✗ DATABASE_URL is not set. Put it in .env or export it in your shell.");
+    process.exit(1);
+  }
+
+  // Hosted PostgreSQL providers require TLS; a plain local dev DB does not.
+  const needsSsl = /neon\.tech|sslmode=require|sslmode=verify|render\.com|supabase\.co|pooler/i.test(
+    url,
+  );
+
+  const pool = new Pool({
+    connectionString: url,
+    ssl: needsSsl ? { rejectUnauthorized: true } : undefined,
+  });
+
+  console.log(`Connecting to database… (ssl=${needsSsl ? "on" : "off"})`);
+  try {
+    for (const file of SCHEMA_FILES) {
+      const sql = readFileSync(join(MIGRATIONS_DIR, file), "utf8");
+      // Drizzle appends "--> statement-breakpoint" at the end of each statement
+      // line; our hand-written migrations put it on its own line. Matching the
+      // marker inline handles both. Splitting (instead of one multi-statement
+      // string) is PgBouncer-safe on Neon's pooled endpoint. Comment-only lines
+      // inside a chunk are stripped; non-empty remainders run individually.
+      const statements = sql
+        .split(/-->[ \t]*statement-breakpoint/)
+        .map((chunk) =>
+          chunk
+            .split("\n")
+            .filter((line) => !line.trim().startsWith("--"))
+            .join("\n")
+            .trim(),
+        )
+        .filter((s) => s.length > 0);
+
+      process.stdout.write(`▶ applying ${file} (${statements.length} statements) … `);
+      for (const stmt of statements) {
+        await pool.query(stmt);
+      }
+      console.log("ok");
+    }
+    console.log("✓ All schema migrations applied successfully.");
+  } catch (err) {
+    console.error("\n✗ Migration failed:", err instanceof Error ? err.message : err);
+    process.exitCode = 1;
+  } finally {
+    await pool.end();
+  }
+}
+
+runMigrations();

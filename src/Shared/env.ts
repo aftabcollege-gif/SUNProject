@@ -1,7 +1,9 @@
 import { z } from "zod";
 
 const envSchema = z.object({
-  DATABASE_URL: z.string().min(1),
+  // DATABASE_URL is optional at import/build time. The DB client (src/db) enforces
+  // it lazily on first query, so builds and CI do not require a live database.
+  DATABASE_URL: z.string().min(1).optional(),
   JWT_ACCESS_SECRET: z.string().min(16).default("sun_access_secret_change_me"),
   JWT_REFRESH_SECRET: z.string().min(16).default("sun_refresh_secret_change_me"),
   ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().positive().default(15),

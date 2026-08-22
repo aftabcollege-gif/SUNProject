@@ -62,6 +62,16 @@ export class VendorService {
     return vendorRepo.listStores(vendorId, tenantId);
   }
 
+  /** Stores owned by the currently authenticated vendor user. */
+  async listStoresByOwnerUser(tenantId: string, userId: string) {
+    return vendorRepo.listStoresByOwnerUser(tenantId, userId);
+  }
+
+  /** All stores in a tenant (admin). */
+  async listAllStoresInTenant(tenantId: string) {
+    return vendorRepo.listAllStoresInTenant(tenantId);
+  }
+
   async addStaff(input: {
     tenantId: string;
     actorUserId: string;

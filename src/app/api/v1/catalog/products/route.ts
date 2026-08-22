@@ -9,9 +9,21 @@ export async function GET(req: Request) {
     const auth = await requireAuth(req);
     const url = new URL(req.url);
     const storeId = url.searchParams.get("storeId");
+    const scope = url.searchParams.get("scope");
 
-    if (!storeId || !auth.tenantId) {
-      throw new AppError("پارامتر storeId یا tenant نامعتبر است", 422, "INVALID_INPUT");
+    if (!auth.tenantId) {
+      throw new AppError("tenant نامعتبر است", 422, "INVALID_INPUT");
+    }
+
+    // Admin / tenant-wide catalog listing.
+    if (scope === "tenant") {
+      requirePermission(auth.permissions, "product:manage");
+      const data = await catalogService.listProductsByTenant(auth.tenantId);
+      return ok(data);
+    }
+
+    if (!storeId) {
+      throw new AppError("پارامتر storeId لازم است", 422, "INVALID_INPUT");
     }
 
     const data = await catalogService.listProducts(storeId, auth.tenantId);
@@ -43,6 +55,9 @@ export async function POST(req: Request) {
       discountPercent: body.discountPercent?.toFixed(2),
       minStockLevel: body.minStockLevel,
       reorderPoint: body.reorderPoint,
+      imageUrl: body.imageUrl,
+      commissionType: body.commissionType,
+      commissionValue: body.commissionValue?.toFixed(2),
       attributes: body.attributes,
       variants: body.variants.map((v) => ({
         sku: v.sku,

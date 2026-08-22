@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { runSeed } from "@/Infrastructure/seed/seed";
 
 runSeed()

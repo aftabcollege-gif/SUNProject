@@ -6,9 +6,14 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "tsx src/Infrastructure/migrate/runMigrations.ts",
+    "db:reset": "tsx src/Infrastructure/migrate/resetSchema.ts",
+    "db:seed": "tsx src/Infrastructure/seed/runSeed.ts",
+    "db:setup": "npm run db:migrate && npm run db:seed"
   },
   "dependencies": {
+    "@hookform/resolvers": "^3.10.0",
     "@react-three/drei": "^10.7.8",
     "@react-three/fiber": "^9.7.0",
     "bcryptjs": "^3.0.3",
@@ -21,6 +26,7 @@
     "pg": "8.20.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
+    "react-hook-form": "^7.86.0",
     "three": "^0.185.1",
     "tsx": "^4.23.11",
     "zod": "^4.4.3"
