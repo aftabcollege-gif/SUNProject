@@ -67,22 +67,32 @@ async function runMigrations() {
         .filter((s) => s.length > 0);
 
       process.stdout.write(`▶ applying ${file} (${statements.length} statements) … `);
+      let applied = 0;
+      let skipped = 0;
       for (const stmt of statements) {
-        if (pglite) {
-          await pglite.exec(stmt);
-        } else {
-          await pool!.query(stmt);
+        try {
+          if (pglite) {
+            await pglite.exec(stmt);
+          } else {
+            await pool!.query(stmt);
+          }
+          applied += 1;
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          if (/already exists|duplicate key|duplicate_object|duplicate_table|duplicate_column/i.test(message)) {
+            skipped += 1;
+            continue;
+          }
+          throw err;
         }
       }
-      console.log("ok");
+      console.log(`ok (applied=${applied}, skipped=${skipped})`);
     }
     console.log("✓ All schema migrations applied successfully.");
 
-    if (pglite) {
-      console.log("▶ Seeding demo data (tenant, roles, base-info, suncandel catalog) …");
-      await runSeed();
-      console.log("✓ Seed completed.");
-    }
+    console.log("▶ Seeding demo data (tenant, roles, base-info, suncandel catalog) …");
+    await runSeed();
+    console.log("✓ Seed completed.");
   } catch (err) {
     console.error("\n✗ Migration failed:", err instanceof Error ? err.message : err);
     process.exitCode = 1;
