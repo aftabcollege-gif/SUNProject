@@ -143,6 +143,31 @@ export const themes: Record<ThemeName, ThemeTokens> = {
     motionStyle: "dynamic",
     interactionStyle: "elastic",
   },
+  "luxury-rugged": {
+    name: "luxury-rugged",
+    labelFa: "لوکس و اصیل (Luxury Rugged)",
+    colors: {
+      primary: "#2b1a10",
+      secondary: "#c9a24b",
+      accent: "#7d8c5c",
+      background: "#170e08",
+      surface: "#241610",
+      border: "#4a3221",
+      text: "#f3e9d7",
+      mutedText: "#c2ab8a",
+      success: "#8a9a5b",
+      warning: "#d9a441",
+      error: "#b0492f",
+    },
+    radius: "10px",
+    cardShadow: "0 26px 52px rgba(0,0,0,.55)",
+    softShadow: "0 12px 24px rgba(0,0,0,.38)",
+    glass: "rgba(36,22,16,.55)",
+    blur: "blur(14px)",
+    layoutDensity: "cozy",
+    motionStyle: "smooth",
+    interactionStyle: "elevated",
+  },
 };
 
 export const themeOrder: ThemeName[] = [
@@ -152,4 +177,5 @@ export const themeOrder: ThemeName[] = [
   "skeuomorphism",
   "spatial",
   "liquid-glass",
+  "luxury-rugged",
 ];

@@ -1,0 +1,259 @@
+/* ============================================================
+   SUN — Luxury-Rugged Template
+   الگوی «لوکس و اصیل»: چرم کهنه، چوب پیر، فلز دست‌ساز و طلای گرم
+   ============================================================ */
+
+.lux-root {
+  --lux-espresso: #170e08;
+  --lux-leather: #241610;
+  --lux-wood: #38241689;
+  --lux-gold: #c9a24b;
+  --lux-gold-bright: #e8c877;
+  --lux-cream: #f3e9d7;
+  --lux-cream-muted: #c2ab8a;
+  --lux-agave: #7d8c5c;
+  --lux-clay: #a44a2f;
+
+  --font-display: Georgia, "Times New Roman", "Vazirmatn", serif;
+
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(1200px 600px at 85% -5%, rgba(201, 162, 75, 0.09), transparent 60%),
+    radial-gradient(900px 500px at 5% 30%, rgba(125, 140, 92, 0.06), transparent 55%),
+    linear-gradient(180deg, #1c110a 0%, var(--lux-espresso) 45%, #120a05 100%);
+  color: var(--lux-cream);
+  overflow-x: clip;
+}
+
+/* بافت دانه‌ای ارگانیک روی کل صفحه */
+.lux-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.7'/%3E%3C/svg%3E");
+}
+
+/* ---- بافت چرم کهنه ---- */
+.lux-leather {
+  background-color: #2b1a11;
+  background-image:
+    radial-gradient(rgba(0, 0, 0, 0.35) 1px, transparent 1.6px),
+    radial-gradient(rgba(255, 226, 170, 0.045) 1px, transparent 1.6px),
+    linear-gradient(160deg, rgba(74, 50, 33, 0.5), rgba(23, 14, 8, 0.65));
+  background-size: 7px 7px, 11px 11px, 100% 100%;
+  background-position: 0 0, 4px 5px, 0 0;
+  box-shadow: inset 0 1px 0 rgba(232, 200, 119, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* ---- بافت چوب کهنه ---- */
+.lux-wood {
+  background-color: #241610;
+  background-image:
+    repeating-linear-gradient(94deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(88deg, rgba(232, 200, 119, 0.035) 0 1px, transparent 1px 14px),
+    linear-gradient(180deg, #2f1d12, #20130c);
+}
+
+/* ---- درخشش طلای روی لوگوتایپ ---- */
+.lux-shimmer {
+  background: linear-gradient(
+    100deg,
+    #8a6a2f 0%,
+    #c9a24b 22%,
+    #f4e2ae 38%,
+    #ffffff 46%,
+    #f4e2ae 54%,
+    #c9a24b 72%,
+    #8a6a2f 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: lux-shimmer-sweep 5.5s ease-in-out infinite;
+}
+
+@keyframes lux-shimmer-sweep {
+  0%, 100% { background-position: 110% 0; }
+  50% { background-position: -10% 0; }
+}
+
+/* ---- حروف حکاکی طلایی (بخش افتخارات) ---- */
+.lux-embossed {
+  color: #d9b768;
+  text-shadow:
+    0 1px 0 rgba(255, 244, 214, 0.35),
+    0 -1px 0 rgba(0, 0, 0, 0.85),
+    0 0 22px rgba(201, 162, 75, 0.35);
+}
+
+/* ---- نور شمع (شعله لرزان) ---- */
+.lux-glow {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(232, 200, 119, 0.32), rgba(201, 162, 75, 0.08) 45%, transparent 70%);
+  filter: blur(6px);
+  animation: lux-flicker 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes lux-flicker {
+  0%, 100% { opacity: 0.75; transform: scale(1); }
+  22% { opacity: 1; transform: scale(1.06); }
+  47% { opacity: 0.62; transform: scale(0.97); }
+  71% { opacity: 0.94; transform: scale(1.04); }
+}
+
+/* ---- نوار اسکرول افتخارات ---- */
+.lux-marquee {
+  overflow: hidden;
+  border-block: 1px solid rgba(201, 162, 75, 0.28);
+  background:
+    linear-gradient(180deg, rgba(43, 26, 16, 0.9), rgba(23, 14, 8, 0.9));
+  box-shadow: inset 0 1px 0 rgba(232, 200, 119, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+}
+
+.lux-marquee__track {
+  direction: ltr;
+  display: flex;
+  width: max-content;
+  gap: 3.5rem;
+  padding-block: 0.9rem;
+  animation: lux-marquee-move 36s linear infinite;
+}
+
+.lux-marquee:hover .lux-marquee__track {
+  animation-play-state: paused;
+}
+
+@keyframes lux-marquee-move {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* ---- خط ریختن موم (slow pour) ---- */
+.lux-pour {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  background: linear-gradient(180deg, transparent, var(--lux-gold-bright) 30%, var(--lux-gold) 85%, transparent);
+  box-shadow: 0 0 12px rgba(232, 200, 119, 0.65);
+  transform-origin: top;
+  animation: lux-pour-grow 4.5s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+
+@keyframes lux-pour-grow {
+  0% { transform: scaleY(0); opacity: 0; }
+  18% { opacity: 1; }
+  62% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+
+/* ---- جداکننده برگ آگاو ---- */
+.lux-divider {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--lux-gold);
+}
+.lux-divider::before,
+.lux-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 162, 75, 0.55), transparent);
+}
+
+/* ---- دکمه‌های قالب ---- */
+.lux-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1.9rem;
+  border-radius: 6px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #241407;
+  background: linear-gradient(180deg, #ecd196, #c9a24b 55%, #a37f2f);
+  box-shadow: 0 10px 26px rgba(201, 162, 75, 0.28), inset 0 1px 0 rgba(255, 248, 224, 0.7);
+  border: 1px solid #8a6a2f;
+  transition: transform 200ms ease, box-shadow 200ms ease, filter 200ms ease;
+}
+.lux-btn-gold:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 16px 34px rgba(201, 162, 75, 0.4), inset 0 1px 0 rgba(255, 248, 224, 0.7);
+}
+
+.lux-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1.9rem;
+  border-radius: 6px;
+  font-weight: 600;
+  color: var(--lux-cream);
+  border: 1px solid rgba(201, 162, 75, 0.55);
+  background: rgba(36, 22, 16, 0.45);
+  backdrop-filter: blur(6px);
+  transition: border-color 200ms ease, background 200ms ease, transform 200ms ease;
+}
+.lux-btn-outline:hover {
+  border-color: var(--lux-gold-bright);
+  background: rgba(201, 162, 75, 0.12);
+  transform: translateY(-2px);
+}
+
+/* ---- کارت محصول قالب ---- */
+.lux-card {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid rgba(201, 162, 75, 0.22);
+  background: linear-gradient(170deg, rgba(43, 26, 16, 0.92), rgba(23, 14, 8, 0.96));
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  transition: transform 260ms cubic-bezier(0.2, 0, 0, 1), border-color 260ms ease, box-shadow 260ms ease;
+}
+.lux-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(232, 200, 119, 0.55);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), 0 0 30px rgba(201, 162, 75, 0.12);
+}
+.lux-card__img {
+  transition: transform 700ms cubic-bezier(0.2, 0, 0, 1);
+}
+.lux-card:hover .lux-card__img {
+  transform: scale(1.06);
+}
+
+/* ---- برچسب دور زیر عنوان‌ها ---- */
+.lux-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--lux-gold);
+  font-family: var(--font-display);
+}
+
+/* ---- اسکرول‌بار قالب ---- */
+.lux-root ::selection {
+  background: rgba(201, 162, 75, 0.35);
+  color: #fff8e8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lux-shimmer,
+  .lux-glow,
+  .lux-pour,
+  .lux-marquee__track {
+    animation: none;
+  }
+}

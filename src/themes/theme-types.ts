@@ -4,7 +4,8 @@ export type ThemeName =
   | "neomorphism"
   | "skeuomorphism"
   | "spatial"
-  | "liquid-glass";
+  | "liquid-glass"
+  | "luxury-rugged";
 
 export type ThemeTokens = {
   name: ThemeName;
