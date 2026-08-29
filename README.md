@@ -9,6 +9,16 @@ SUN یک پلتفرم Enterprise برای Marketplace چندفروشندگی، S
 - Frontend: Next.js App Router + Design System + 6 Theme Engine
 - AI: Model-agnostic AI service layer with explainable outputs
 
+## Luxury-Rugged Template (قالب لوکس‌رگد)
+قالب سینمایی «لوکس و اصیل» با الهام از الگوی Luxury-Rugged (چرم کهنه، چوب پیر، فلز دست‌ساز،
+طلای گرم) روی موضوع SUN — مرجع لوکس شمع، رایحه و لوازم جشن:
+
+- مسیر قالب: `/luxury-rugged`
+- تم جدید موتور تم: `luxury-rugged` (قابل انتخاب با `?theme=luxury-rugged` در هر مسیر)
+- بخش‌ها: Hero سینمایی با پارالاکس و درخشش طلایی روی لوگو، داستان برند، فرآیند ساخت،
+  آتلیه رایحه (دستورهای رایحه)، ویترین تعاملی فروشندگان، افتخارات (مارکی حکاکی‌شده)، باشگاه مشتریان.
+- توکن‌های تم به‌صورت scoped روی ریشه قالب اعمال می‌شوند و به تم سراسری وابسته نیستند.
+
 ## Requirements
 - Node.js 22+
 - PostgreSQL 16+

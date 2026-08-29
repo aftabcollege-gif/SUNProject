@@ -52,6 +52,7 @@ export function HomeLanding() {
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/products" className="btn-primary">Explore Collection</Link>
           <Link href="/vendor/dashboard" className="btn-secondary">ورود به پنل فروشنده</Link>
+          <Link href="/luxury-rugged" className="btn-ghost">✦ قالب سینمایی لوکس‌رگد</Link>
         </div>
       </section>
 

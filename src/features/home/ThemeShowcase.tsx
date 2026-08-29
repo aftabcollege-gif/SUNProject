@@ -9,6 +9,7 @@ const notes: Record<string, string> = {
   skeuomorphism: "الهام از متریال واقعی چرم/چوب/فلز",
   spatial: "عمق فضایی و لایه‌های معلق آینده‌نگر",
   "liquid-glass": "حرکت سیال، فرم‌های منعطف و تجربه پریمیوم",
+  "luxury-rugged": "چرم کهنه، چوب پیر و طلای گرم؛ لوکس و اصیل",
 };
 
 export function ThemeShowcase() {
